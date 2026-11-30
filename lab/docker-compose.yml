@@ -45,7 +45,6 @@ networks:
   lab-net:
     name: uas-lab-net
     driver: bridge
-    internal: true
 
 volumes:
   dvwa-db-data:
