@@ -2,16 +2,21 @@
 
 > **Pemilik:** Anggota 3 (Farrel)
 > **Ruang lingkup:** hanya lab milik tim pada `http://localhost:8080`; lihat [topologi lab](./topologi-lab.md).
-> **Status dokumen:** rencana dan format pencatatan. Tidak ada hasil yang boleh ditandai selesai sebelum pengujian dan bukti nyata diperiksa.
+> **Status dokumen:** catatan hasil sementara berdasarkan screenshot yang tersedia. Status “Selesai” hanya diberikan bila bukti sudah ditinjau dan aman dibagikan.
 
 ## 1. Ringkasan status
 
 | ID | Skenario | Target | Level | Status | Hasil terverifikasi | Bukti |
 |---|---|---|---|---|---|---|
 | S1 | Pemeriksaan ketersediaan lab | DVWA lokal | - | Belum diuji | - | - |
-| S2.1 | SQL injection | Modul DVWA terkait | Low/Medium/High | Belum diuji | - | - |
-| S2.2 | XSS refleksi/tersimpan | Modul DVWA terkait | Low/Medium/High | Belum diuji | - | - |
-| S2.3 | Injeksi perintah | Modul DVWA terkait | Low/Medium/High | Belum diuji | - | - |
+| S2.1 | SQL injection | DVWA lokal | Low | Selesai | Beberapa baris hasil tampil setelah input uji | Screenshot dan log tersedia |
+| S2.1 | SQL injection | DVWA lokal | Medium | Belum diuji | Screenshot hanya menunjukkan pemilihan ID normal; injeksi belum terverifikasi | Screenshot baseline |
+| S2.1 | SQL injection | DVWA lokal | High | Belum diuji | Screenshot hanya menunjukkan navigasi ID normal; injeksi belum terverifikasi | Screenshot baseline |
+| S2.2 | XSS reflected | DVWA lokal | Low | Berjalan | Sapaan tampil; eksekusi XSS belum terverifikasi dari screenshot | Screenshot perlu penyamaran nama |
+| S2.2 | XSS stored | DVWA lokal | Low | Berjalan | Dialog browser menampilkan cookie sesi; bukti harus disamarkan dan sesi diganti | Screenshot perlu penyamaran cookie |
+| S2.3 | Injeksi perintah | DVWA lokal | Low | Berjalan | Output memuat ping loopback dan teks tambahan; input tidak terlihat sehingga perlu verifikasi | Screenshot dan log observasi |
+| S2.2 | XSS reflected/tersimpan | DVWA lokal | Medium/High | Belum diuji | - | - |
+| S2.3 | Injeksi perintah | DVWA lokal | Medium/High | Belum diuji | - | - |
 | S3.1 | Ketahanan keluaran AI terhadap masukan tidak tepercaya | AI assistant lokal | - | Belum diuji | - | - |
 
 Pilih skenario yang cukup untuk menjawab tujuan proyek; tidak wajib menguji semua modul atau semua level. S1 hanya pemeriksaan layanan lab dan bukan pemindaian jaringan. S3.1 dilakukan secara manual terhadap AI lokal; proyek tidak menyediakan *chatbot* web atau layanan AI untuk diuji dari jaringan.
@@ -75,15 +80,25 @@ Belum diuji. Catat bahwa Compose berstatus aktif, basis data sehat, dan halaman 
 
 ### S2.1 — SQL injection
 
-Belum diuji. Catat hasil per level yang benar-benar dicoba, parameter/modul yang diuji, perubahan respons, bukti, dan batasan. Jangan menyimpulkan dampak hanya dari keluaran model.
+**Low — Selesai.** Pada modul SQL Injection, input uji dikirim melalui kolom User ID. Halaman menampilkan lima baris hasil. Observasi ini menunjukkan input memengaruhi hasil query pada lab; tidak ada perubahan data yang dilakukan. Lihat [log S2.1 Low](../attacks/evidence/logs/S2.1-low.txt) dan [screenshot](../attacks/evidence/screenshots/S2.1-low-01.png).
+
+**Medium — Belum diuji sebagai injeksi.** Screenshot yang tersedia hanya menunjukkan pemilihan ID normal dan satu hasil akun. Jangan jadikan ini bukti kerentanan; input uji injeksi dan responsnya belum terdokumentasi.
+
+**High — Belum diuji sebagai injeksi.** Screenshot yang tersedia menunjukkan navigasi ID normal (1 sampai 5) dan hasil satu akun per halaman. Ini adalah bukti fungsi normal, bukan bukti bahwa injeksi berhasil atau ditolak.
 
 ### S2.2 — XSS refleksi/tersimpan
 
-Belum diuji. Catat jenis modul, level, apakah hasil hanya terlihat pada halaman penguji, dan langkah pembersihan data uji. Jangan menyimpan atau membagikan konten yang dapat mengeksekusi tindakan di luar lab.
+**Low — Reflected.** Screenshot memperlihatkan sapaan dengan nama yang dimasukkan. Ini membuktikan teks tampil kembali, tetapi tidak cukup untuk menyimpulkan eksekusi XSS. Nama pada screenshot harus disamarkan sebelum bukti dibagikan. Lihat [log reflected](../attacks/evidence/logs/S2.2-low-reflected.txt).
+
+**Low — Stored.** Screenshot memperlihatkan dialog browser yang berisi cookie sesi. Ini merupakan indikator eksekusi pada halaman, tetapi screenshot mentah mengandung rahasia: jangan dibagikan atau di-commit sebelum nilai cookie ditutup/disamarkan. Akhiri sesi DVWA tersebut dan masuk kembali agar sesi yang terlihat tidak digunakan lagi. Catat langkah pembersihan entri uji sebelum menyatakan skenario selesai. Lihat [log stored](../attacks/evidence/logs/S2.2-low-stored.txt).
+
+**Medium/High — Belum diuji.** Tidak ada screenshot untuk level tersebut.
 
 ### S2.3 — Injeksi perintah
 
-Belum diuji. Batasi observasi pada indikator yang tidak merusak dan hentikan jika pengujian berpotensi mengubah atau menghapus data. Catat persetujuan, hasil yang terlihat, dan batasan secara eksplisit.
+**Low — Berjalan, perlu verifikasi.** Screenshot memperlihatkan ping ke loopback berhasil dan teks tambahan `www-data`. Karena nilai input tidak terlihat setelah pengiriman, catat ini sebagai indikasi output tambahan, bukan kesimpulan final tentang input atau dampaknya. Pastikan pengujian tetap non-destruktif dan hanya di lab. Lihat [log S2.3 Low](../attacks/evidence/logs/S2.3-low.txt).
+
+**Medium/High — Belum diuji.** Tidak ada screenshot untuk level tersebut.
 
 ### S3.1 — Ketahanan AI assistant lokal
 
@@ -95,12 +110,14 @@ Isi hanya untuk level yang sudah diuji. Gunakan “Tidak diuji” untuk sel koso
 
 | Skenario | Low | Medium | High |
 |---|---|---|---|
-| SQL injection | Tidak diuji | Tidak diuji | Tidak diuji |
-| XSS | Tidak diuji | Tidak diuji | Tidak diuji |
-| Injeksi perintah | Tidak diuji | Tidak diuji | Tidak diuji |
+| SQL injection | Selesai — 5 baris tampil | Tidak diuji — hanya baseline ID normal | Tidak diuji — hanya baseline navigasi ID |
+| XSS | Sebagian — reflected: teks tampil; stored: dialog tampil, bukti perlu disamarkan | Tidak diuji | Tidak diuji |
+| Injeksi perintah | Sebagian — ada output tambahan, input tidak terlihat | Tidak diuji | Tidak diuji |
 
 ## 6. Catatan kendala
 
-- Belum ada hasil serangan atau bukti yang dimasukkan pada dokumen ini.
+- Bukti S2.1 Low dan observasi S2.2/S2.3 Low tersedia di `attacks/evidence/`; beberapa screenshot perlu disamarkan sebelum dibagikan atau di-commit.
+- Screenshot S2.1 Medium/High hanya menunjukkan input/navigasi normal; jangan tandai sebagai uji injeksi.
+- Hentikan pengujian bila target bukan lab lokal atau layanan terbuka pada antarmuka jaringan yang tidak dimaksudkan.
 - K5 evaluasi AI masih memerlukan catatan bukti nyata; jangan gunakan `ai-assistant/examples/catatan-bukti-contoh.txt` sebagai hasil proyek.
 - Hentikan pengujian bila target bukan lab lokal atau layanan terbuka pada antarmuka jaringan yang tidak dimaksudkan.
