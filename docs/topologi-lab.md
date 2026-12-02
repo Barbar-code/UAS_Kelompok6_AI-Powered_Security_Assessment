@@ -9,34 +9,31 @@ Jaringan Docker menggunakan bridge biasa, bukan mode `internal`; karena itu, bin
 ## Arsitektur
 
 1. **Mesin host** menjalankan Docker Desktop dan peramban. Akses target melalui `http://localhost:8080`.
-2. **Container DVWA** (`dvwa-web`) melayani aplikasi pada port 80. Docker hanya memetakan port tersebut ke `127.0.0.1:8080` pada host.
-3. **Container MySQL** (`dvwa-db`) menyimpan data DVWA pada volume `dvwa-db-data`. Port MySQL tidak dipublikasikan ke host.
-4. Kedua container berkomunikasi di jaringan bridge `uas-lab-net`. Jaringan ini tidak mempunyai alamat IP atau subnet yang perlu digunakan secara manual.
+2. **Compose service `dvwa`** menjalankan container `dvwa-web` dari image `vulnerables/web-dvwa:latest`, mendengarkan pada `80/tcp`, dan berstatus `running` saat verifikasi.
+3. **Compose service `db`** menjalankan container `dvwa-db` dari image `mysql:8.0`. Statusnya `running (healthy)` saat verifikasi. Aplikasi mengaksesnya melalui nama service `db` pada port internal `3306`.
+4. Kedua container terhubung ke jaringan bridge lokal `uas-lab-net`. Database menyimpan data pada volume Docker `uas-lab_dvwa-db-data`, yang dipasang di `/var/lib/mysql`.
 
 ## Diagram
 
-Diagram yang dapat diperbarui tersedia di [lab/network-diagram.svg](../lab/network-diagram.svg).
+Diagram sumber tersedia di [lab/network-diagram.svg](../lab/network-diagram.svg); versi PNG untuk pratinjau tersedia di [lab/network-diagram.png](../lab/network-diagram.png).
 
-```text
-+------------------------------------------------------+
-| Mesin host                                           |
-| Peramban / alat pengujian                            |
-| http://localhost:8080                                |
-+---------------------------+--------------------------+
-                            |
-                            | 127.0.0.1:8080 -> port 80
-                            v
-+------------------------------------------------------+
-| Docker network: uas-lab-net (bridge)                  |
-| Container DVWA mungkin memiliki koneksi keluar        |
-|                                                      |
-|  +---------------------+   +----------------------+  |
-|  | dvwa-web            |<->| dvwa-db              |  |
-|  | DVWA, port 80       |   | MySQL, port 3306     |  |
-|  +---------------------+   +----------------------+  |
-|  Tidak ada port DB yang dipublikasikan ke host       |
-+------------------------------------------------------+
-```
+## Status Compose yang diverifikasi
+
+Pada pemeriksaan terakhir, `docker compose -f .\lab\docker-compose.yml ps` menunjukkan `dvwa-web` aktif dan port `127.0.0.1:8080` dipetakan ke `80/tcp`; `dvwa-db` aktif dengan status `healthy`. Pemeriksaan konfigurasi Compose dan Docker mengonfirmasi image, jaringan, serta volume yang ditampilkan pada diagram.
+
+| Komponen | Konfigurasi aktual |
+|---|---|
+| Project Compose | `uas-lab` |
+| Service/container web | `dvwa` / `dvwa-web` — `vulnerables/web-dvwa:latest` |
+| Status web | `running` |
+| Publikasi web | `127.0.0.1:8080` → container `80/tcp` |
+| Service/container database | `db` / `dvwa-db` — `mysql:8.0` |
+| Status database | `running (healthy)` |
+| Port database | `3306/tcp` untuk koneksi internal; tidak ada `ports` yang mempublikasikan database ke host |
+| Network | `uas-lab-net`, driver `bridge`, scope `local` |
+| Volume data | `dvwa-db-data` di Compose, nama Docker aktual `uas-lab_dvwa-db-data`, mount `/var/lib/mysql` |
+
+Status container adalah snapshot saat pemeriksaan dan dapat berubah setelah container dihentikan atau dimulai ulang. Nama network dan volume mengikuti konfigurasi Compose yang saat ini dijalankan.
 
 ## Konfigurasi target
 
@@ -48,7 +45,7 @@ Diagram yang dapat diperbarui tersedia di [lab/network-diagram.svg](../lab/netwo
 | Nilai level yang diminta saat awal | `low` (pastikan nilainya di antarmuka DVWA sebelum pengujian) |
 | Nama proyek Compose | `uas-lab` |
 | Jaringan Docker | `uas-lab-net` (bridge; DVWA mungkin dapat terhubung keluar) |
-| Persistensi basis data | Volume `dvwa-db-data` |
+| Persistensi basis data | Compose volume `dvwa-db-data` (nama Docker aktual `uas-lab_dvwa-db-data`) pada `/var/lib/mysql` |
 
 Kredensial tersebut hanya untuk lab lokal. Jangan memakai konfigurasi ini untuk layanan publik atau produksi. Ganti kata sandi DVWA setelah *setup* awal bila diperlukan oleh prosedur pengujian.
 
